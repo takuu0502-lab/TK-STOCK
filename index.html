@@ -13379,6 +13379,33 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
             +'</tr>';
         }).join('');
 
+      // 銘柄×サイズ別集計
+      const brandSizeMap = {};
+      allRec.forEach(r=>{
+        const addBS = (brand, size, qty, sales, cost) => {
+          const k = (brand||'（不明）') + (size ? '　' + size : '');
+          if(!brandSizeMap[k]) brandSizeMap[k]={qty:0,sales:0,cost:0};
+          brandSizeMap[k].qty   += qty||0;
+          brandSizeMap[k].sales += (sales||0)*(qty||0);
+          brandSizeMap[k].cost  += (cost||0)*(qty||0);
+        };
+        if(r.brand) addBS(r.brand, r.size||'', r.qty||1, r.sales||0, r.cost||0);
+        if(r.brand2) addBS(r.brand2, r.size2||'', r.qty2||1, r.sales2||0, r.cost2||0);
+      });
+      const brandSizeRows = Object.keys(brandSizeMap).map(k=>({k, ...brandSizeMap[k]}))
+        .sort((a,b)=>b.qty-a.qty)
+        .map(({k,qty,sales,cost})=>{
+          const profit=sales-cost; const margin=sales>0?Math.round(profit/sales*1000)/10:0;
+          return '<tr>'
+            +'<td style="'+_tdStyle+'left;font-family:var(--font-mono);font-size:13px;">'+escapeHtml(k)+'</td>'
+            +'<td style="'+_tdStyle+'right;">'+qty+'本</td>'
+            +'<td style="'+_tdStyle+'right;color:var(--amber);font-weight:600;">'+_fmtY(sales)+'</td>'
+            +'<td style="'+_tdStyle+'right;color:var(--text-2);">'+_fmtY(cost)+'</td>'
+            +'<td style="'+_tdStyle+'right;color:'+(profit>=0?'var(--teal)':'var(--red)')+';">'+_fmtY(profit)+'</td>'
+            +'<td style="'+_tdStyle+'right;color:'+(profit>=0?'var(--teal)':'var(--red)')+';">'+_fmtPct(margin)+'</td>'
+            +'</tr>';
+        }).join('');
+
       const _mkTable = (cols, rows, footRow) =>
         '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:500px;">'
         +'<thead><tr>'+cols.map((c,i)=>'<th style="'+_thStyle+(i===0?'left':'right')+';">'+c+'</th>').join('')+'</tr></thead>'
@@ -13404,6 +13431,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
 
       const cols6 = ['', '件数', '売上合計', '仕入原価計', '粗利', '粗利率'];
       const cols6b = ['銘柄', '本数', '売上合計', '仕入原価計', '粗利', '粗利率'];
+      const cols6bs = ['銘柄・サイズ', '本数', '売上合計', '仕入原価計', '粗利', '粗利率'];
 
       listEl.innerHTML =
         '<div style="display:flex;justify-content:flex-end;margin-bottom:12px;">'
@@ -13412,6 +13440,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         +_mkSection('📅','月別売上集計（直近24ヶ月）', _mkTable(cols6, monthRows, totalFootCols))
         +_mkSection('🏢','取引先別集計', _mkTable(cols6, clientRows, totalFootCols))
         +_mkSection('🔖','銘柄別集計', _mkTable(cols6b, brandRows, ''))
+        +_mkSection('📐','銘柄・サイズ別集計', _mkTable(cols6bs, brandSizeRows, ''))
         +_mkSection('📆','年間サマリー', _mkTable(cols6, yearSummaryRows, ''));
       return;
     }
@@ -13726,6 +13755,18 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         return '<tr><td style="'+td+'left;">'+k+'</td><td style="'+td+'right;">'+qty+'本</td><td style="'+td+'right;">'+_fy(sales)+'</td><td style="'+td+'right;">'+_fy(cost)+'</td><td style="'+td+'right;">'+_fy(profit)+'</td><td style="'+td+'right;">'+_fp(margin)+'</td></tr>';
       }).join('');
 
+    // 銘柄×サイズ別（印刷用）
+    const bsMap={};
+    allRec.forEach(r=>{
+      const addBS=(brand,size,qty,sales,cost)=>{const k=(brand||'（不明）')+(size?'　'+size:'');if(!bsMap[k])bsMap[k]={qty:0,sales:0,cost:0};bsMap[k].qty+=qty||0;bsMap[k].sales+=(sales||0)*(qty||0);bsMap[k].cost+=(cost||0)*(qty||0);};
+      if(r.brand)addBS(r.brand,r.size||'',r.qty||1,r.sales||0,r.cost||0);
+      if(r.brand2)addBS(r.brand2,r.size2||'',r.qty2||1,r.sales2||0,r.cost2||0);
+    });
+    const brandSizeRowsPrint=Object.keys(bsMap).map(k=>({k,...bsMap[k]})).sort((a,b)=>b.qty-a.qty)
+      .map(({k,qty,sales,cost})=>{const profit=sales-cost;const margin=sales>0?Math.round(profit/sales*1000)/10:0;
+        return '<tr><td style="'+td+'left;font-family:monospace;">'+k+'</td><td style="'+td+'right;">'+qty+'本</td><td style="'+td+'right;">'+_fy(sales)+'</td><td style="'+td+'right;">'+_fy(cost)+'</td><td style="'+td+'right;">'+_fy(profit)+'</td><td style="'+td+'right;">'+_fp(margin)+'</td></tr>';
+      }).join('');
+
     // 年別
     const years=[...new Set(allRec.map(r=>(r.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
     const yearRows=years.map(y=>{const yRec=allRec.filter(r=>(r.date||'').startsWith(y));const c=_calcRec(yRec);
@@ -13756,6 +13797,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +'<h2>月別売上集計（直近24ヶ月）</h2>'+_mkTbl(cols6,monthRows,footCols6)
       +'<h2>取引先別集計</h2>'+_mkTbl(cols6,clientRows,footCols6)
       +'<h2>銘柄別集計</h2>'+_mkTbl('<th style="'+th+'left;">銘柄</th><th style="'+th+'right;">本数</th><th style="'+th+'right;">売上合計</th><th style="'+th+'right;">仕入原価計</th><th style="'+th+'right;">粗利</th><th style="'+th+'right;">粗利率</th>',brandRows,'')
+      +'<h2>銘柄・サイズ別集計</h2>'+_mkTbl('<th style="'+th+'left;">銘柄・サイズ</th><th style="'+th+'right;">本数</th><th style="'+th+'right;">売上合計</th><th style="'+th+'right;">仕入原価計</th><th style="'+th+'right;">粗利</th><th style="'+th+'right;">粗利率</th>',brandSizeRowsPrint,'')
       +'</body></html>';
 
     const w=window.open('','_blank','width=1000,height=800');
