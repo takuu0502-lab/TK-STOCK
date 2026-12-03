@@ -18279,6 +18279,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>在庫一覧</title><style>${css}${totalFooterCss}</style></head><body>
       <h1>在庫一覧 — ${escapeHtml(branchLabel)} / ${escapeHtml(catLabel)}${subLabel?' / '+escapeHtml(subLabel):''}</h1>
       <div class="meta">印刷日：${printDate} ／ 件数：${list.length}件${_printOnlySelected?' ／ 選択商品のみ':(stockOnlyFilter?' ／ 在庫あり商品のみ':'')}</div>
+      <div style="font-size:7.5pt;color:#888;margin-bottom:6pt;">※ 在庫数から預かり在庫分の本数をマイナスした数がフリー在庫となります。</div>
       <table><thead><tr>${thCols}</tr></thead><tbody>${rows}</tbody></table>${totalValFooter}
     </body></html>`;
     const w = window.open('','_blank','width=1000,height=700');
