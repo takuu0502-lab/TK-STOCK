@@ -18208,7 +18208,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         const _rawStk = p.branchStock ? (p.branchStock[b]||0) : (b==='taniyabe'?(p.stock||0):0);
         const _custQtyStk = b===ownBranch ? _getCustodyQty(p.id) : 0;
         const _provQtyStk = b===ownBranch ? _getProvOutQty(p.id) : 0;
-        const stk = Math.max(0, _rawStk - _custQtyStk - _provQtyStk);
+        const stk = Math.max(0, _rawStk - _provQtyStk); // 預かりはbranchStockに含まれないので引かない
         const col = stk > 0 ? '#1a7a5e' : '#c0392b';
         const _stkLabel = stk + '本' + (_custQtyStk > 0 ? '（預かり' + _custQtyStk + '本）' : '');
         return '<td style="text-align:center;font-weight:700;color:'+col+';">'+_stkLabel+'</td>';
@@ -18222,7 +18222,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         const _custQtyTv = _getCustodyQty(p.id);
         const _provOutQtyTv = _getProvOutQty(p.id);
         const _effCost = getEffectiveCostForBranch(p, ownBranch);
-        const _tv = (_effCost||0)*Math.max(0,_ownStk-_ownProvQty-_custQtyTv-_provOutQtyTv);
+        const _tv = (_effCost||0)*Math.max(0,_ownStk-_provOutQtyTv); // branchStockは自社在庫のみ（預かり分は既に除外済み）
         if(_showSubtotal) _catSubtotal += _tv;
         if(colTotalVal) tdCols += '<td style="text-align:right;font-family:monospace;font-weight:700;">'+(_tv>0?'&yen;'+_tv.toLocaleString('ja-JP'):'—')+'</td>';
       }
@@ -18261,7 +18261,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     const _showTotalFooter = _showSubtotal || colTotalVal || (colCost && !_showSubtotal);
     const totalValSum = _showSubtotal
       ? _grandTotal  // ループ内で積算済み
-      : ((colTotalVal || colCost) ? list.reduce((s,p)=>{ const stk=p.branchStock?(p.branchStock[ownBranch]||0):(p.stock||0); const _fpq=provisionalOutbounds.filter(po=>po.status==='pending'&&(po.type||'provisional')==='custody'&&(po.items||[]).some(i=>i.productId===p.id)).reduce((ss,po)=>ss+(po.items||[]).filter(i=>i.productId===p.id).reduce((sss,i)=>sss+i.qty,0),0); const _cq=_getCustodyQty(p.id); return s+(getEffectiveCostForBranch(p,ownBranch)||0)*Math.max(0,stk-_fpq-_cq); },0) : 0);
+      : ((colTotalVal || colCost) ? list.reduce((s,p)=>{ const stk=p.branchStock?(p.branchStock[ownBranch]||0):(p.stock||0); return s+(getEffectiveCostForBranch(p,ownBranch)||0)*Math.max(0,stk); },0) : 0);
     const totalValFooter = _showTotalFooter
       ? `<div class="total-footer">総合計（仕入れ価格 × 在庫数）：&yen;${totalValSum.toLocaleString('ja-JP')}</div>`
       : '';
