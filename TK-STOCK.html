@@ -13800,10 +13800,13 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +'<h2>銘柄・サイズ別集計</h2>'+_mkTbl('<th style="'+th+'left;">銘柄・サイズ</th><th style="'+th+'right;">本数</th><th style="'+th+'right;">売上合計</th><th style="'+th+'right;">仕入原価計</th><th style="'+th+'right;">粗利</th><th style="'+th+'right;">粗利率</th>',brandSizeRowsPrint,'')
       +'</body></html>';
 
-    const w=window.open('','_blank','width=1000,height=800');
-    if(!w){alert('ポップアップがブロックされました。');return;}
-    w.document.write(html); w.document.close(); w.focus();
-    setTimeout(()=>{w.print();},400);
+    // BlobURLで開く（ポップアップブロック回避）
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 10000);
   }
   window.printTbStats = printTbStats;
 
@@ -18207,7 +18210,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         const _provQtyStk = b===ownBranch ? _getProvOutQty(p.id) : 0;
         const stk = Math.max(0, _rawStk - _custQtyStk - _provQtyStk);
         const col = stk > 0 ? '#1a7a5e' : '#c0392b';
-        const _stkLabel = (_subtractCustody && _custQtyStk>0 ? '（預かり▲'+_custQtyStk+'）' : '') + (_subtractProv && _provQtyStk>0 ? '（予約▲'+_provQtyStk+'）' : '') ? stk+(_subtractCustody && _custQtyStk>0 ? '（預かり▲'+_custQtyStk+'）' : '')+(_subtractProv && _provQtyStk>0 ? '（予約▲'+_provQtyStk+'）' : '') : String(stk);
+        const _stkLabel = stk + '本' + (_custQtyStk > 0 ? '（預かり' + _custQtyStk + '本）' : '');
         return '<td style="text-align:center;font-weight:700;color:'+col+';">'+_stkLabel+'</td>';
       }).join('');
       if(colPType)    tdCols += '<td style="text-align:center;">'+(p.productType==='order'?'客注品':'在庫品')+'</td>';
