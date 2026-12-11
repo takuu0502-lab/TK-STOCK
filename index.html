@@ -12890,7 +12890,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       document.getElementById('fqCustomer').value = q.customer||'';
       document.getElementById('fqCar').value = q.car||'';
       document.getElementById('fqStaff').value = q.staff||'';
-      document.getElementById('fqDate').value = q.dateText||new Date().toLocaleDateString('ja-JP');
+      document.getElementById('fqDate').value = (q.dateText!==undefined&&q.dateText!==null)?q.dateText:new Date().toLocaleDateString('ja-JP');
       document.getElementById('fqDiscount').value = String(q.discountRate||0);
       document.getElementById('fqNote').value = q.note||'';
       freeQuoteItems = JSON.parse(JSON.stringify(q.freeItems||[]));
@@ -12973,7 +12973,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     const customer = document.getElementById('fqCustomer').value.trim();
     const car = document.getElementById('fqCar').value.trim();
     const staff = document.getElementById('fqStaff').value.trim();
-    const dateText = document.getElementById('fqDate').value.trim() || new Date().toLocaleDateString('ja-JP');
+    const dateText = document.getElementById('fqDate').value.trim(); // 空欄なら発行日は印刷しない
     const note = document.getElementById('fqNote').value.trim();
     const discRate = parseInt(document.getElementById('fqDiscount').value)||0;
     // Build items HTML
@@ -13009,7 +13009,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +(_isKatsutaFree
         ? '<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle">拝啓 貴社ますますのご繁栄のことお慶び申し上げます。<br>このたびはお引き合いをいただき誠に有難うございます。<br>下記の通りお見積り申し上げますので、何卒ご用命賜り<br>ますようお願い申し上げます。　　　敬具</div></div>'
         : '<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle">お見積り内容についてご不明な点やご要望がございましたら、お気軽にご相談ください。<br>お客様に最適なプランをご提案いたします。ご検討のほど、よろしくお願いいたします。</div></div>')
-      +'<div class="qp-shop-block"><div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div><div class="qp-shop-name">'+(_isKatsutaFree?'株式会社　柴山タイヤ商会<br>ミスタータイヤマン<br>しばやま ひたちなか店':escapeHtml(getShopInfo().name))+'</div><div>TEL：'+escapeHtml(getShopInfo().tel)+'</div><div>担当者：'+escapeHtml(staff)+'</div></div>'
+      +'<div class="qp-shop-block">'+(dateText?'<div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div>':'')+'<div class="qp-shop-name">'+(_isKatsutaFree?'株式会社　柴山タイヤ商会<br>ミスタータイヤマン<br>しばやま ひたちなか店':escapeHtml(getShopInfo().name))+'</div><div>TEL：'+escapeHtml(getShopInfo().tel)+'</div><div>担当者：'+escapeHtml(staff)+'</div></div>'
       +'</div>'
       +'<div class="qp-customer-section">'
       +'<div class="qp-customer-left" style="display:flex;gap:24px;align-items:flex-end;">'
