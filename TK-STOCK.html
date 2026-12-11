@@ -3221,6 +3221,10 @@
         <input id="fqCar" type="text" placeholder="プリウス" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;background:var(--bg-1);color:var(--text-1);" />
       </div>
       <div>
+        <label style="font-size:12px;color:var(--text-2);display:block;margin-bottom:3px;">車番</label>
+        <input id="fqCarNo" type="text" placeholder="水戸800あ1234" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;background:var(--bg-1);color:var(--text-1);" />
+      </div>
+      <div>
         <label style="font-size:12px;color:var(--text-2);display:block;margin-bottom:3px;">担当者</label>
         <input id="fqStaff" type="text" placeholder="担当者名" style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;background:var(--bg-1);color:var(--text-1);" />
       </div>
@@ -12889,6 +12893,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       currentEditingFreeQuoteId = q.id;
       document.getElementById('fqCustomer').value = q.customer||'';
       document.getElementById('fqCar').value = q.car||'';
+      document.getElementById('fqCarNo').value = q.carNo||'';
       document.getElementById('fqStaff').value = q.staff||'';
       document.getElementById('fqDate').value = (q.dateText!==undefined&&q.dateText!==null)?q.dateText:new Date().toLocaleDateString('ja-JP');
       document.getElementById('fqDiscount').value = String(q.discountRate||0);
@@ -12899,6 +12904,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       currentEditingFreeQuoteId = null;
       document.getElementById('fqCustomer').value = '';
       document.getElementById('fqCar').value = '';
+      document.getElementById('fqCarNo').value = '';
       const _fqBr = currentUser ? (currentUser.branchId||'taniyabe') : 'taniyabe';
       const _fqStaff = currentUser ? (currentUser.displayName||'') : '';
       document.getElementById('fqStaff').value = _fqStaff;
@@ -12935,6 +12941,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
   document.getElementById('fqSave').addEventListener('click', async ()=>{
     const customer = document.getElementById('fqCustomer').value.trim();
     const car = document.getElementById('fqCar').value.trim();
+    const carNo = document.getElementById('fqCarNo').value.trim();
     const staff = document.getElementById('fqStaff').value.trim();
     const dateText = document.getElementById('fqDate').value.trim();
     const discountRate = parseInt(document.getElementById('fqDiscount').value)||0;
@@ -12950,7 +12957,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       createdById: currentUser ? currentUser.id : null,
       createdByName: currentUser ? currentUser.displayName : '',
       branchId: currentUser ? (currentUser.branchId||'taniyabe') : 'taniyabe',
-      customer, car, staff, dateText, note,
+      customer, car, carNo, staff, dateText, note,
       discountRate, grandTotal,
       freeItems: JSON.parse(JSON.stringify(freeQuoteItems))
     };
@@ -12972,6 +12979,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
   document.getElementById('fqPrint').addEventListener('click', ()=>{
     const customer = document.getElementById('fqCustomer').value.trim();
     const car = document.getElementById('fqCar').value.trim();
+    const carNo = document.getElementById('fqCarNo').value.trim();
     const staff = document.getElementById('fqStaff').value.trim();
     const dateText = document.getElementById('fqDate').value.trim(); // 空欄なら発行日は印刷しない
     const note = document.getElementById('fqNote').value.trim();
@@ -13013,10 +13021,11 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +'</div>'
       +'<div class="qp-customer-section">'
       +'<div class="qp-customer-left" style="display:flex;gap:24px;align-items:flex-end;">'
-      +'<div><div class="qp-label">お客様名</div>'
-      +'<div class="qp-cname" style="margin-bottom:0;">'+(customer ? escapeHtml(customer)+' 様' : '　　　　　　　　　　 様')+'</div></div>'
+      +'<div><div class="qp-cname" style="margin-bottom:0;">'+(customer ? escapeHtml(customer)+' 様' : '　　　　　　　　　　 様')+'</div></div>'
       +'<div><div class="qp-label">車種</div>'
       +'<div style="font-size:18px;font-weight:700;border-bottom:2px solid #333;padding-bottom:3px;min-width:140px;color:#111;display:inline-block;">'+(car ? escapeHtml(car) : '　　　　　　　')+'</div></div>'
+      +'<div><div class="qp-label">車番</div>'
+      +'<div style="font-size:18px;font-weight:700;border-bottom:2px solid #333;padding-bottom:3px;min-width:140px;color:#111;display:inline-block;">'+(carNo ? escapeHtml(carNo) : '　　　　　　　')+'</div></div>'
       +'</div>'
       +'</div>'
       +'<div class="qp-blocks">'+blocksHtml+'</div>'
