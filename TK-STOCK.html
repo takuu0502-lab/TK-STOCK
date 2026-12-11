@@ -12430,6 +12430,7 @@ window.addEventListener('storageReady', function(){
     }).join('');
 
     const div = document.getElementById('quotePrintDiv');
+    div.style.paddingTop = '';
     div.innerHTML =
       '<div class="qp-top">'
       +'<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle">お見積り内容についてご不明な点やご要望がございましたら、お気軽にご相談ください。<br>お客様に最適なプランをご提案いたします。ご検討のほど、よろしくお願いいたします。</div></div>'
@@ -13012,6 +13013,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +'</div>';
     const _isKatsutaFree = (currentUser ? (currentUser.branchId||'taniyabe') : 'taniyabe') === 'katsuta';
     const div = document.getElementById('quotePrintDiv');
+    div.style.paddingTop = '15mm'; // 自由入力見積：上部に余白を追加
     div.innerHTML =
       '<div class="qp-top">'
       +(_isKatsutaFree
