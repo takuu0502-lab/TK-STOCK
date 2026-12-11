@@ -13197,7 +13197,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     // ── 日付別ビュー ──
     if(tbsViewMode === 'date'){
       const dateGrouped = {};
-      const sortedByDate = filtered.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+      const sortedByDate = filtered.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
       sortedByDate.forEach(r=>{
         const key = r.date||'日付不明';
         if(!dateGrouped[key]) dateGrouped[key]=[];
@@ -13209,7 +13209,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         listEl2.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-3);">記録がありません</div>';
         return;
       }
-      listEl2.innerHTML = Object.keys(dateGrouped).sort((a,b)=>b.localeCompare(a)).map(date=>{
+      listEl2.innerHTML = Object.keys(dateGrouped).sort((a,b)=>a.localeCompare(b)).map(date=>{
         const rows = dateGrouped[date];
         const dSales  = rows.reduce((s,r)=>s+(r.sales||0)*(r.qty||1)+(r.brand2?(r.sales2||0)*(r.qty2||1):0)+(r.tube?(r.tube.sales||0)*(r.tube.qty||1):0)+(r.flap?(r.flap.sales||0)*(r.flap.qty||1):0),0);
         const dCost   = rows.reduce((s,r)=>s+(r.cost||0)*(r.qty||1)+(r.brand2?(r.cost2||0)*(r.qty2||1):0)+(r.tube?(r.tube.cost||0)*(r.tube.qty||1):0)+(r.flap?(r.flap.cost||0)*(r.flap.qty||1):0),0);
@@ -13480,7 +13480,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
 
     // 取引先ごとにグループ化
     const grouped = {};
-    const sorted = filtered.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const sorted = filtered.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
     sorted.forEach(r=>{
       const key = r.client||'（取引先不明）';
       if(!grouped[key]) grouped[key]=[];
@@ -13624,8 +13624,8 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     const printDate   = new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
     const titleLabel  = selClient ? selClient : (selMonth ? selMonth : 'すべて');
 
-    // 日付降順でソート
-    const sorted = filtered.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    // 日付昇順（1日が上）でソート
+    const sorted = filtered.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 
     const rowsHtml = sorted.map(r=>{
       const m1 = r.sales && r.cost ? Math.round((r.sales-r.cost)/r.sales*100) : null;
