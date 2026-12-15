@@ -9198,7 +9198,7 @@ window.addEventListener('storageReady', function(){
       const cancelBtn = document.getElementById('printOptsCancelBtn');
       if(msgEl) msgEl.textContent = message || '';
       qrChk.checked = labelSettings.showQr !== false;
-      bcChk.checked = labelSettings.showBarcode !== false;
+      bcChk.checked = false; // バーコードはデフォルトでチェックなし
       overlay.classList.add('show');
       function cleanup(result){
         overlay.classList.remove('show');
