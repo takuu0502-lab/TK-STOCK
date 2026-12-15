@@ -8992,7 +8992,8 @@ window.addEventListener('storageReady', function(){
           return '<div class="prov-edit-hit" data-pid="'+p.id+'" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:4px;cursor:pointer;background:var(--bg-1);display:flex;align-items:center;gap:8px;">'
             +'<div style="flex:1;min-width:0;">'
             +'<div style="font-size:13px;font-weight:600;">'+escapeHtml(cleanName(p.name))+'</div>'
-            +(sub?'<div style="font-size:11px;color:var(--text-2);">'+escapeHtml(sub)+'</div>':'')
+            +(p.brand?'<div style="font-size:11px;color:var(--text-2);">'+escapeHtml(p.brand)+'</div>':'')
+            +(p.spec?'<div style="font-size:13px;font-weight:700;color:var(--amber);">サイズ・規格：'+escapeHtml(p.spec)+'</div>':'')
             +(p.partno?'<div style="font-size:11px;color:var(--text-3);">品番：'+escapeHtml(p.partno)+'</div>':'')
             +'</div>'
             +'<div style="flex-shrink:0;text-align:right;font-size:11px;color:var(--text-3);">在庫<div style="font-size:15px;font-weight:700;color:'+_stkColor+';">'+_stk+'本</div></div>'
