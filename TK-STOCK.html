@@ -8986,9 +8986,16 @@ window.addEventListener('storageReady', function(){
         }).slice(0,8);
         resultsEl.innerHTML = hits.length ? hits.map(p=>{
           const sub = [p.brand||'', p.spec||''].filter(Boolean).join(' ');
-          return '<div class="prov-edit-hit" data-pid="'+p.id+'" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:4px;cursor:pointer;background:var(--bg-1);">'
+          const _br = currentUser ? (currentUser.branchId||'taniyabe') : 'taniyabe';
+          const _stk = p.branchStock ? (p.branchStock[_br]||0) : (_br==='taniyabe'?(p.stock||0):0);
+          const _stkColor = _stk>0 ? '#1a7a5e' : '#c0392b';
+          return '<div class="prov-edit-hit" data-pid="'+p.id+'" style="padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:4px;cursor:pointer;background:var(--bg-1);display:flex;align-items:center;gap:8px;">'
+            +'<div style="flex:1;min-width:0;">'
             +'<div style="font-size:13px;font-weight:600;">'+escapeHtml(cleanName(p.name))+'</div>'
             +(sub?'<div style="font-size:11px;color:var(--text-2);">'+escapeHtml(sub)+'</div>':'')
+            +(p.partno?'<div style="font-size:11px;color:var(--text-3);">品番：'+escapeHtml(p.partno)+'</div>':'')
+            +'</div>'
+            +'<div style="flex-shrink:0;text-align:right;font-size:11px;color:var(--text-3);">在庫<div style="font-size:15px;font-weight:700;color:'+_stkColor+';">'+_stk+'本</div></div>'
             +'</div>';
         }).join('') : '<div style="font-size:12px;color:var(--text-3);padding:6px;">該当する商品がありません</div>';
         resultsEl.querySelectorAll('.prov-edit-hit').forEach(row=>{
