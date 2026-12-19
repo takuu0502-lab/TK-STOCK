@@ -6311,17 +6311,27 @@ window.addEventListener('storageReady', function(){
   // ─────────────────────────────────────────────────────────────────────
 
   /** 在庫数を専用パスに書き込む（小さいJSON、高信頼性） */
+  // 直近に読み込み／書き込みした支店ごとの在庫スナップショットの内容（変更のない支店を上書きしないための基準）
+  const _snapBaseline = {};
+  function _snapSig(cnt, ys){
+    return JSON.stringify([cnt, (ys && Object.keys(ys).length > 0) ? ys : null]);
+  }
   async function _saveStockSnapshot(productId, branchStock, updatedAt, branchYearStock){
     if(!productId || !branchStock) return false;
-    const _obj = {};
+    // 【重要】商品全体を一括で上書きすると、他の支店の古い在庫値（年別在庫を含む）で
+    // 最新値を消してしまうため、この端末で変更があった支店だけを個別に書き込む
+    let _allOk = true;
     for(const [bid, cnt] of Object.entries(branchStock)){
+      const _ys = (branchYearStock && branchYearStock[bid] && Object.keys(branchYearStock[bid]).length > 0) ? branchYearStock[bid] : null;
+      const _sig = _snapSig(cnt, _ys);
+      const _key = productId+'|'+bid;
+      if(_snapBaseline[_key] === _sig) continue; // 読み込み時から変化なし → 書き込まない
       const _entry = {c: cnt, t: updatedAt};
-      if(branchYearStock && branchYearStock[bid] && Object.keys(branchYearStock[bid]).length > 0){
-        _entry.ys = branchYearStock[bid];
-      }
-      _obj[bid] = _entry;
+      if(_ys) _entry.ys = _ys;
+      const _r = await window.storage.setPath('shared/branchStock/'+productId+'/'+bid, _entry);
+      if(_r) _snapBaseline[_key] = _sig; else _allOk = false;
     }
-    return await window.storage.setPath('shared/branchStock/'+productId, _obj);
+    return _allOk;
   }
 
   /** 専用パスの在庫スナップショットを全商品に適用する */
@@ -6351,6 +6361,13 @@ window.addEventListener('storageReady', function(){
         if(_applied){
           // 合計在庫も再計算
           prod.stock = Object.values(prod.branchStock).reduce((s,v)=>s+(v||0),0);
+        }
+      }
+      // 変更検知の基準：適用後の各商品・各支店の状態を記録（以後、変更した支店だけを書き込む）
+      for(const prod of products){
+        if(!prod.branchStock) continue;
+        for(const [bid, cnt] of Object.entries(prod.branchStock)){
+          _snapBaseline[prod.id+'|'+bid] = _snapSig(cnt, prod._branchYearStock && prod._branchYearStock[bid]);
         }
       }
     }catch(e){ console.warn('_applyStockSnapshots error:', e); }
