@@ -437,6 +437,10 @@
     body[data-printing="estimate"] .qpb-tax span{font-family:monospace;}
     body[data-printing="estimate"] .qpb-grand{font-size:11pt;font-weight:700;}
     body[data-printing="estimate"] .qpb-grand span{font-family:monospace;}
+    /* 枠線が用紙端・ページ境目で見切れないよう余白と改ページ制御を追加 */
+    body[data-printing="estimate"] #quotePrintDiv{box-sizing:border-box;padding-left:2mm !important;padding-right:2mm !important;padding-bottom:4mm !important;}
+    body[data-printing="estimate"] .qp-note-section{page-break-inside:avoid;break-inside:avoid;}
+    body[data-printing="estimate"] .qpb{break-inside:avoid;}
     /* 備考 */
     body[data-printing="estimate"] .qp-note-section{border:0.5pt solid #bbb;border-radius:2pt;padding:5pt 8pt;min-height:30pt;}
     body[data-printing="estimate"] .qp-note-title{font-size:7.5pt;font-weight:700;color:#555;margin-bottom:3pt;}
