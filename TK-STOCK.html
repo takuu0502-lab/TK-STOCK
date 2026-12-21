@@ -5190,7 +5190,10 @@ window.addEventListener('storageReady', function(){
     if(!p._branchYearStock) return;
     if(!p.branchStock) p.branchStock = {};
     BRANCHES.forEach(b=>{
-      const ys = p._branchYearStock[b.id] || {};
+      const ys = p._branchYearStock[b.id];
+      // 年別在庫を持たない支店の在庫数は変更しない
+      // （以前は他支店の入出庫操作のたびに、年別在庫のない支店の在庫が0に書き換わっていた）
+      if(!ys) return;
       p.branchStock[b.id] = Object.values(ys).reduce((s,v)=>s+(v||0), 0);
     });
     p.stock = p.branchStock[getOperationBranch()] || 0;
