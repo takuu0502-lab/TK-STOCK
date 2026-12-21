@@ -13080,7 +13080,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     const rowsHtml = freeQuoteItems.map(item=>{
       const amt = Math.round((item.qty||0)*(item.unitPrice||0));
       return '<tr><td class="label">'+escapeHtml(item.name||'（未入力）')+'</td>'
-        +'<td class="num">'+(item.qty||0)+' 個</td>'
+        +'<td class="num">'+(item.qty||0)+'</td>'
         +'<td class="num">&yen;'+Number(item.unitPrice||0).toLocaleString('ja-JP')+'</td>'
         +'<td class="num">&yen;'+amt.toLocaleString('ja-JP')+'</td></tr>';
     }).join('');
