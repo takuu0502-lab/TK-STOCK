@@ -22646,7 +22646,15 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
           const allProvQty = provisionalOutbounds.filter(po=>po.status==='pending'&&(po.branchId||'taniyabe')===_plOwnBranch).reduce((s,po)=>s+(po.items||[]).filter(i=>i.productId===item.productId).reduce((ss,i)=>ss+i.qty,0),0);
           return allProvQty > getStock(p2);
         });
-        const borderColor = hasOver ? 'var(--red)' : 'var(--line)';
+        // 取付予定日を過ぎているか判定（'未定'などの日付でない値は対象外）
+        let overdueDays = 0;
+        if(/^\d{4}-\d{2}-\d{2}$/.test(entry.scheduledDate||'')){
+          const _td = new Date(); _td.setHours(0,0,0,0);
+          const _sd = new Date(entry.scheduledDate+'T00:00:00');
+          overdueDays = Math.floor((_td - _sd) / 86400000);
+        }
+        const isOverdue = overdueDays > 0;
+        const borderColor = (hasOver || isOverdue) ? 'var(--red)' : 'var(--line)';
         const cancelLabel = isCustody ? '取り消し' : '取り消し';
         /* 商品リスト */
         const itemRows = _items.map((item, itemIdx)=>{
@@ -22671,9 +22679,10 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
             +'</div>'
             +'</div>';
         }).join('');
-        return '<div id="prov-entry-'+entry.id+'" style="border:1.5px solid '+borderColor+';border-radius:12px;overflow:hidden;background:var(--bg-1);box-shadow:0 1px 4px rgba(0,0,0,0.05);display:flex;flex-direction:column;">'
+        return '<div id="prov-entry-'+entry.id+'" style="border:'+(isOverdue?'3px':'1.5px')+' solid '+borderColor+';border-radius:12px;overflow:hidden;background:'+(isOverdue?'rgba(220,38,38,0.06)':'var(--bg-1)')+';box-shadow:'+(isOverdue?'0 0 0 2px rgba(220,38,38,0.15)':'0 1px 4px rgba(0,0,0,0.05)')+';display:flex;flex-direction:column;">'
           /* カード上部 */
           +'<div style="padding:14px 16px;flex:1;">'
+          +(isOverdue?'<div style="display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:6px;padding:2px 10px;margin-bottom:8px;">⏰ 取付予定日を'+overdueDays+'日経過</div>':'')
           +(hasOver?'<div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px;">⚠️ 在庫超過あり</div>':'')
           /* 顧客名・車種 */
           +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">'
@@ -22688,7 +22697,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
           /* 取付予定日 */
           +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft);">'
           +'<span style="font-size:10px;font-weight:600;color:var(--amber);background:var(--amber-dim);border:1px solid var(--amber);border-radius:4px;padding:1px 6px;white-space:nowrap;">取付予定日</span>'
-          +'<span style="font-size:14px;font-weight:700;color:var(--amber);">'+escapeHtml(sdStr)+'</span>'
+          +'<span style="font-size:14px;font-weight:700;color:'+(isOverdue?'var(--red)':'var(--amber)')+';">'+escapeHtml(sdStr)+'</span>'
           +'</div>'
           /* 商品リスト */
           +'<div>'+(itemRows || '<div style="font-size:12px;color:var(--red);padding:6px 0;">⚠️ 商品情報なし（取り消して再登録してください）</div>')+'</div>'
@@ -23378,8 +23387,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         showToast(inQty+'本を入庫確定しました。残り'+_remaining+'本は入庫予定リストに残ります。', 5000);
       } else {
         sched.status='done'; sched.completedAt=new Date().toISOString();
-        const _others = incomingSchedules.filter(s=>s.status==='pending'&&s.branchId===opBranch&&s.productId===p2.id&&s.id!==sched.id);
-        _others.forEach(s=>{ s.status='done'; s.completedAt=new Date().toISOString(); });
+        // ※ 同じ商品の他の入庫予定は完了にしない（別の入荷分として残す）
         if(sched.inboundType==='customerOrder'&&sched.customerName){
           const provEntry={ id:uid('prov'), date:new Date().toISOString(), type:'provisional',
             customerName:sched.customerName, carName:sched.carName||'', scheduledDate:sched.expectedDate||'',
