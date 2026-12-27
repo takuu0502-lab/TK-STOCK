@@ -17102,7 +17102,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         pages += `<div class="a4page" style="flex-direction:row;gap:30px;"><div style="display:flex;align-items:center;">${left}</div><div style="display:flex;flex-direction:column;justify-content:center;text-align:left;flex:1;">${right}</div></div>`;
       } else {
         let content = '';
-        if(qrSettings.showName) content += `<div style="font-size:62px;font-weight:800;margin-bottom:14px;">${escapeHtml(name)}</div>`;
+        if(qrSettings.showName) content += `<div style="font-size:${portrait?110:62}px;font-weight:800;line-height:1.1;margin-bottom:14px;">${escapeHtml(name)}</div>`;
         if(qrSettings.showSpec && spec) content += portrait ? makeSpecHtml(92, 60, 20) : makeSpecHtml(110, 72, 20);
         if(qrSettings.showPartno && partno) content += `<div style="font-size:22px;color:#666;margin-bottom:12px;">${escapeHtml(partno)}</div>`;
         if(hasQr) content += `<div id="qrA4G_${safeId}" style="margin:16px auto;"></div>`;
