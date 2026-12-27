@@ -813,6 +813,7 @@
           <div style="display:flex;gap:6px;margin-top:6px;" id="qrLayoutGroup">
             <button type="button" class="qr-opt-btn active" data-qr-layout="grid">通常（複数枚）</button>
             <button type="button" class="qr-opt-btn" data-qr-layout="a4large">A4横・大きく</button>
+            <button type="button" class="qr-opt-btn" data-qr-layout="a4largep">A4縦・大きく</button>
             <button type="button" class="qr-opt-btn" data-qr-layout="label">ラベルプリンター</button>
           </div>
         </div>
@@ -16938,8 +16939,8 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       document.querySelectorAll('#qrLayoutGroup .qr-opt-btn').forEach(b=>{
         b.classList.toggle('active', b.dataset.qrLayout === lay);
       });
-      document.getElementById('qrColsField').style.display = (lay === 'a4large' || lay === 'label') ? 'none' : '';
-      document.getElementById('qrMemoField').style.display = (lay === 'a4large') ? '' : 'none';
+      document.getElementById('qrColsField').style.display = (lay === 'a4large' || lay === 'a4largep' || lay === 'label') ? 'none' : '';
+      document.getElementById('qrMemoField').style.display = (lay === 'a4large' || lay === 'a4largep') ? '' : 'none';
     }
     function applyColUI(){
       document.querySelectorAll('#qrColGroup .qr-opt-btn').forEach(b=>{
@@ -17013,6 +17014,8 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       modal.classList.remove('show');
       if(qrSettings.layout === 'a4large'){
         executeQrA4LargePrint(products_to_print);
+      } else if(qrSettings.layout === 'a4largep'){
+        executeQrA4LargePrint(products_to_print, true);
       } else if(qrSettings.layout === 'label'){
         executeQrLabelPrint(products_to_print);
       } else {
@@ -17059,8 +17062,8 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     return { size: spec, li: '' };
   }
 
-  function executeQrA4LargePrint(ps){
-    const qrSize = 380;
+  function executeQrA4LargePrint(ps, portrait){
+    const qrSize = portrait ? 460 : 380;
     const memoText = (qrSettings.memo || '').trim();
     let pages = '';
     ps.forEach((p, idx)=>{
@@ -17087,7 +17090,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
         return `<div style="font-size:${sizeFontPx}px;font-weight:900;line-height:1.05;margin-bottom:${mb}px;">${escapeHtml(spec)}</div>`;
       }
       // QRとバーコードがある場合は左右2カラムレイアウト
-      if(hasQr && hasBc){
+      if(hasQr && hasBc && !portrait){
         let left = `<div id="qrA4G_${safeId}" style="flex-shrink:0;"></div>`;
         let right = '';
         if(qrSettings.showName) right += `<div style="font-size:52px;font-weight:800;margin-bottom:12px;">${escapeHtml(name)}</div>`;
@@ -17100,7 +17103,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       } else {
         let content = '';
         if(qrSettings.showName) content += `<div style="font-size:62px;font-weight:800;margin-bottom:14px;">${escapeHtml(name)}</div>`;
-        if(qrSettings.showSpec && spec) content += makeSpecHtml(110, 72, 20);
+        if(qrSettings.showSpec && spec) content += portrait ? makeSpecHtml(92, 60, 20) : makeSpecHtml(110, 72, 20);
         if(qrSettings.showPartno && partno) content += `<div style="font-size:22px;color:#666;margin-bottom:12px;">${escapeHtml(partno)}</div>`;
         if(hasQr) content += `<div id="qrA4G_${safeId}" style="margin:16px auto;"></div>`;
         if(qrSettings.showCode) content += `<div style="font-size:18px;color:#888;font-family:monospace;margin-top:10px;">${escapeHtml(qrValue)}</div>`;
@@ -17110,10 +17113,10 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       }
     });
     const css = `
-      @page{size:A4 landscape;margin:0;}
+      @page{size:A4 ${portrait?'portrait':'landscape'};margin:0;}
       *{box-sizing:border-box;}
       body{margin:0;font-family:'Hiragino Sans','BIZ UDGothic',sans-serif;}
-      .a4page{width:297mm;height:210mm;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:12mm 16mm;page-break-after:always;}
+      .a4page{width:${portrait?'210mm':'297mm'};height:${portrait?'297mm':'210mm'};display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:${portrait?'14mm 12mm':'12mm 16mm'};page-break-after:always;overflow:hidden;}
     `;
     const itemsJson = JSON.stringify(ps.map((p,i)=>({
       safeId: p.id.replace(/[^a-zA-Z0-9]/g,'_')+'_'+i,
