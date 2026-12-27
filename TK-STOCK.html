@@ -11998,6 +11998,10 @@ window.addEventListener('storageReady', function(){
       const bfSell = getBranchFixedSell(p, myBranch);
       const sell = bfSell !== null ? bfSell : (getEffectiveSellPrice(p.brand||'', p.name||'', 0, 0) || p.sellPrice || 0);
       const priceHtml = sell ? '<div style="font-size:13px;font-weight:600;color:var(--teal);">¥'+Number(sell).toLocaleString('ja-JP')+'</div>' : '<div style="font-size:12px;color:var(--text-3);">価格未設定</div>';
+      // 仮出庫中（未確定）の本数
+      const _swProv = provisionalOutbounds.filter(po=>po.status==='pending'&&(po.type||'provisional')!=='custody'&&(po.branchId||'taniyabe')===myBranch)
+        .reduce((s,po)=>s+(po.items||[]).filter(i=>i.productId===p.id).reduce((ss,i)=>ss+(i.qty||0),0),0);
+      const _swProvHtml = _swProv > 0 ? '<div style="font-size:12px;font-weight:700;color:#fff;background:var(--amber);border-radius:5px;padding:1px 7px;display:inline-block;margin-top:2px;">仮出庫：'+_swProv+'本</div>' : '';
       return '<div class="stock-wheel-item" data-pid="'+p.id+'" data-name="'+escapeHtml(p.name)+'" data-spec="'+escapeHtml(specStr)+'" data-price="'+(sell||'')+'" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;background:var(--bg-1);transition:background .15s;">'
         +'<div style="flex:1;min-width:0;">'
         +'<div style="font-size:13px;font-weight:600;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escapeHtml(p.name)+'</div>'
@@ -12005,6 +12009,7 @@ window.addEventListener('storageReady', function(){
         +'</div>'
         +'<div style="text-align:right;flex-shrink:0;">'
         +'<div style="font-size:12px;color:var(--text-3);">在庫：'+st+'本</div>'
+        +_swProvHtml
         +priceHtml
         +'</div>'
         +'</div>';
