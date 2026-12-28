@@ -12578,6 +12578,7 @@ window.addEventListener('storageReady', function(){
       div.dataset.origSub = sub ? sub.innerHTML : '';
       div.dataset.origShop = shop ? shop.innerHTML : '';
       titleEl.textContent = '御請求書';
+      div.querySelectorAll('.qpb-name').forEach(n=>{ if(n.textContent.trim()==='見積明細') n.textContent = '請求明細'; });
       if(sub) sub.innerHTML = '毎度ありがとうございます。下記の通り御請求申し上げます。';
       const info = getShopInfo();
       if(shop){
@@ -12600,6 +12601,7 @@ window.addEventListener('storageReady', function(){
     } else {
       if(!_qpIsInvoice()) return;
       titleEl.textContent = '御見積書';
+      div.querySelectorAll('.qpb-name').forEach(n=>{ if(n.textContent.trim()==='請求明細') n.textContent = '見積明細'; });
       if(sub) sub.innerHTML = div.dataset.origSub || '';
       if(shop) shop.innerHTML = div.dataset.origShop || '';
       const b = div.querySelector('.qp-bank'); if(b) b.remove();
