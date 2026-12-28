@@ -2419,6 +2419,7 @@
     <div id="printPreviewToolbar">
       <span id="printPreviewTitle">印刷プレビュー</span>
       <div style="display:flex;gap:10px;">
+        <button class="btn btn-ghost btn-sm" id="printPreviewInvoice" style="border-color:var(--teal);color:var(--teal);">📄 請求書にする</button>
         <button class="btn btn-amber btn-sm" id="printPreviewExec">🖨 印刷する</button>
         <button class="btn btn-ghost btn-sm" id="printPreviewClose">&times; 閉じる</button>
       </div>
@@ -3804,8 +3805,8 @@ window.addEventListener('storageReady', function(){
 
   function branchName(id){ const b=BRANCHES.find(x=>x.id===id); return b?b.name:''; }
   const SHOP_INFO = {
-    taniyabe: { name:'タイヤ館つくば谷田部',    tel:'029-838-2750', fax:'029-838-2751', address:'〒305-0868　茨城県つくば市台町1-9-20' },
-    katsuta:  { name:'ミスタータイヤマンひたちなか', tel:'029-285-8668', fax:'029-285-8666', address:'〒312-0062　ひたちなか市高場1622' },
+    taniyabe: { name:'タイヤ館つくば谷田部',    tel:'029-838-2750', fax:'029-838-2751', address:'〒305-0868　茨城県つくば市台町1-9-20', bank:'常陽銀行　谷田部支店　普通 1329893', bankHolder:'㈱柴山タイヤ商会', invoiceNo:'T2050001008143' },
+    katsuta:  { name:'ミスタータイヤマンひたちなか', tel:'029-285-8668', fax:'029-285-8666', address:'〒312-0062　ひたちなか市高場1622', bank:'常陽銀行　佐和支店　普通 1240708', bankHolder:'㈱柴山タイヤ商会', invoiceNo:'T2050001008143' },
     iwama:    { name:'ミスタータイヤマンしばやま',   tel:'0299-45-3180', fax:'',           address:'' },
   };
   function getShopInfo(){
@@ -12560,8 +12561,62 @@ window.addEventListener('storageReady', function(){
     document.getElementById('printPreviewOverlay').style.display = 'none';
   });
 
+  // ── 見積書 ⇔ 請求書 切り替え（表示中の見積書の内容を引き継ぐ） ──
+  function _qpIsInvoice(){
+    const t = document.querySelector('#quotePrintDiv .qp-title');
+    return !!t && t.textContent.trim() === '御請求書';
+  }
+  function _qpSetInvoiceMode(toInvoice){
+    const div = document.getElementById('quotePrintDiv');
+    const titleEl = div.querySelector('.qp-title');
+    if(!titleEl) return;
+    const sub = div.querySelector('.qp-subtitle');
+    const shop = div.querySelector('.qp-shop-block');
+    const noteSec = div.querySelector('.qp-note-section');
+    if(toInvoice){
+      if(_qpIsInvoice()) return;
+      div.dataset.origSub = sub ? sub.innerHTML : '';
+      div.dataset.origShop = shop ? shop.innerHTML : '';
+      titleEl.textContent = '御請求書';
+      if(sub) sub.innerHTML = '下記の通りご請求申し上げます。<br>何卒よろしくお願い申し上げます。';
+      const info = getShopInfo();
+      if(shop){
+        shop.innerHTML = shop.innerHTML.replace('発行日：', '請求日：')
+          + (info.invoiceNo ? '<div>登録番号：'+escapeHtml(info.invoiceNo)+'</div>' : '');
+      }
+      if(info.bank && noteSec){
+        const bank = document.createElement('div');
+        bank.className = 'qp-bank';
+        bank.style.cssText = 'border:1px solid #333;border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:11pt;line-height:1.7;break-inside:avoid;';
+        bank.innerHTML = '<div style="font-size:9pt;font-weight:700;color:#555;margin-bottom:2px;">お振込先</div>'
+          + '<div style="font-weight:700;">'+escapeHtml(info.bank)+'</div>'
+          + '<div>口座名義：'+escapeHtml(info.bankHolder||'')+'</div>';
+        noteSec.parentNode.insertBefore(bank, noteSec);
+      } else if(!info.bank){
+        showToast('この店舗の振込先は未登録です（請求書に振込先は載りません）', 4000);
+      }
+    } else {
+      if(!_qpIsInvoice()) return;
+      titleEl.textContent = '御見積書';
+      if(sub) sub.innerHTML = div.dataset.origSub || '';
+      if(shop) shop.innerHTML = div.dataset.origShop || '';
+      const b = div.querySelector('.qp-bank'); if(b) b.remove();
+    }
+  }
+  (function(){
+    const btn = document.getElementById('printPreviewInvoice');
+    const div = document.getElementById('quotePrintDiv');
+    const refreshLabel = ()=>{ btn.textContent = _qpIsInvoice() ? '📄 見積書に戻す' : '📄 請求書にする'; };
+    btn.addEventListener('click', ()=>{ _qpSetInvoiceMode(!_qpIsInvoice()); refreshLabel(); });
+    // 見積書が再描画（新しいプレビュー）されたらボタン表示を戻す
+    new MutationObserver(refreshLabel).observe(div, {childList:true});
+  })();
+
   document.getElementById('printPreviewExec').addEventListener('click', ()=>{
-    const content = document.getElementById('quotePrintDiv').innerHTML;
+    const _qpDiv = document.getElementById('quotePrintDiv');
+    const _docTitle = _qpIsInvoice() ? '御請求書' : '御見積書';
+    // 印刷ウィンドウには余白（上部・右端の見切れ防止）を含めて渡す
+    const content = '<div style="box-sizing:border-box;padding:'+(_qpDiv.style.paddingTop||'0')+' 12mm 4mm 6mm;">'+_qpDiv.innerHTML+'</div>';
     const css = `
       @page{size:A4 portrait;margin:10mm 12mm 10mm 12mm;}
       body{font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Neue',sans-serif;font-size:9pt;color:#111;line-height:1.4;margin:0;padding:0;}
@@ -12605,7 +12660,7 @@ window.addEventListener('storageReady', function(){
       .qp-note-title{font-size:7.5pt;font-weight:700;color:#555;margin-bottom:3pt;}
       .qp-note-body{font-size:8.5pt;color:#333;white-space:pre-wrap;min-height:22pt;}
     `;
-    const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>御見積書</title><style>${css}</style></head><body>${content}</body></html>`;
+    const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${_docTitle}</title><style>${css}</style></head><body>${content}</body></html>`;
     const w = window.open('', '_blank', 'width=800,height=900');
     if(!w){ alert('ポップアップがブロックされています。ブラウザのポップアップ許可設定をご確認ください。'); return; }
     w.document.write(html);
