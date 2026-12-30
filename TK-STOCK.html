@@ -9983,7 +9983,7 @@ window.addEventListener('storageReady', function(){
         document.getElementById('quoteStaff').value = currentUser ? currentUser.displayName : '';
         document.getElementById('quoteDate').textContent = new Date().toLocaleDateString('ja-JP');
         if(document.getElementById('quoteNote')) document.getElementById('quoteNote').value = '';
-        currentEditingQuoteId = null;
+        currentEditingQuoteId = null; currentQuoteNo = null;
         renderAll(); renderTotals();
         document.getElementById('quoteModal').classList.add('show');
       });
@@ -10610,7 +10610,7 @@ window.addEventListener('storageReady', function(){
         if(document.getElementById('quoteNote')) document.getElementById('quoteNote').value = '';
         renderAll();
         renderTotals();
-        currentEditingQuoteId = null;
+        currentEditingQuoteId = null; currentQuoteNo = null;
         document.getElementById('quoteModal').classList.add('show');
       });
     }
@@ -11529,6 +11529,7 @@ window.addEventListener('storageReady', function(){
 
   function openQuoteModal(){
     currentEditingQuoteId = null; // 新規作成時はIDをリセット
+    currentQuoteNo = null;
     quoteGroups = [];
     quoteWheelLines = [];
     quoteDiscountRate = 0;
@@ -12273,6 +12274,18 @@ window.addEventListener('storageReady', function(){
   // -------- 見積保存 --------
   let savedQuotes = [];
   let currentEditingQuoteId = null; // 呼び出し中の見積ID（上書き用）
+  let currentQuoteNo = null;        // 表示中の見積の見積番号（保存時に採番）
+  let currentFreeQuoteNo = null;    // 表示中の自由入力見積の見積番号
+  // 店舗ごとの通し番号を採番（保存時のみ呼ぶ）
+  async function _nextQuoteNo(branchId){
+    try{
+      const res = await window.storage.transaction('quoteSeq_'+branchId, (raw)=> String((parseInt(raw||'0',10)||0)+1), SHARED);
+      if(res && res.value) return parseInt(res.value,10);
+    }catch(e){ console.warn('quoteSeq transaction failed', e); }
+    // 失敗時のフォールバック：保存済み見積の最大番号＋1
+    const mx = (savedQuotes||[]).filter(q=>(q.branchId||'taniyabe')===branchId).reduce((m,q)=>Math.max(m,q.quoteNo||0),0);
+    return mx + 1;
+  }
 
   async function loadSavedQuotes(){
     try{
@@ -12308,6 +12321,7 @@ window.addEventListener('storageReady', function(){
 
   function loadQuoteSnapshot(q){
     currentEditingQuoteId = q.id || null; // 上書き保存用にIDを記録
+    currentQuoteNo = q.quoteNo || null;
     quoteGroups = JSON.parse(JSON.stringify(q.groups));
     sharedLaborLines = JSON.parse(JSON.stringify(q.laborLines||[]));
     quoteWheelLines = JSON.parse(JSON.stringify(q.wheelLines||[]));
@@ -12420,6 +12434,9 @@ window.addEventListener('storageReady', function(){
       const idx = savedQuotes.findIndex(x => x.id === currentEditingQuoteId);
       const snap = currentQuoteSnapshot();
       snap.id = currentEditingQuoteId; // 元のIDを保持
+      // 見積番号は既存のものを引き継ぐ（旧データで未採番なら新しく採番）
+      snap.quoteNo = (idx !== -1 && savedQuotes[idx].quoteNo) || await _nextQuoteNo(snap.branchId);
+      currentQuoteNo = snap.quoteNo;
       // savedAtは更新する（最終保存日時）
       if(idx !== -1){
         savedQuotes[idx] = snap;
@@ -12429,13 +12446,15 @@ window.addEventListener('storageReady', function(){
     } else {
       // 新規保存（IDはセットしない＝常に新規追加）
       const snap = currentQuoteSnapshot();
+      snap.quoteNo = await _nextQuoteNo(snap.branchId);
+      currentQuoteNo = snap.quoteNo;
       savedQuotes.push(snap);
     }
     await persistSavedQuotes();
     const msg = document.createElement('div');
     msg.className = 'msg msg-ok';
     msg.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;background:#4caf50;color:#fff;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.2);';
-    msg.textContent = currentEditingQuoteId ? '見積を上書き保存しました' : '見積を保存しました';
+    msg.textContent = (currentEditingQuoteId ? '見積を上書き保存しました' : '見積を保存しました') + (currentQuoteNo ? '（見積番号 No.'+currentQuoteNo+'）' : '');
     document.body.appendChild(msg);
     setTimeout(()=>msg.remove(), 2500);
   });
@@ -12540,7 +12559,7 @@ window.addEventListener('storageReady', function(){
     div.innerHTML =
       '<div class="qp-top">'
       +'<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle">お見積り内容についてご不明な点やご要望がございましたら、お気軽にご相談ください。<br>お客様に最適なプランをご提案いたします。ご検討のほど、よろしくお願いいたします。</div></div>'
-      +'<div class="qp-shop-block"><div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div><div class="qp-shop-name">'+escapeHtml(getShopInfo().name)+'</div>'+(getShopInfo().address?'<div>'+escapeHtml(getShopInfo().address)+'</div>':'')+'<div>TEL：'+escapeHtml(getShopInfo().tel)+'</div>'+(getShopInfo().fax?'<div>FAX：'+escapeHtml(getShopInfo().fax)+'</div>':'')+'<div>担当者：'+escapeHtml(staff)+'</div></div>'
+      +'<div class="qp-shop-block">'+(currentQuoteNo?'<div style="text-align:right;margin-bottom:2px;">見積番号：No.'+currentQuoteNo+'</div>':'')+'<div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div><div class="qp-shop-name">'+escapeHtml(getShopInfo().name)+'</div>'+(getShopInfo().address?'<div>'+escapeHtml(getShopInfo().address)+'</div>':'')+'<div>TEL：'+escapeHtml(getShopInfo().tel)+'</div>'+(getShopInfo().fax?'<div>FAX：'+escapeHtml(getShopInfo().fax)+'</div>':'')+'<div>担当者：'+escapeHtml(staff)+'</div></div>'
       +'</div>'
       +'<div class="qp-customer-section">'
       +'<div class="qp-customer-left" style="display:flex;gap:24px;align-items:flex-end;">'
@@ -12582,7 +12601,7 @@ window.addEventListener('storageReady', function(){
       if(sub) sub.innerHTML = '毎度ありがとうございます。下記の通り御請求申し上げます。';
       const info = getShopInfo();
       if(shop){
-        shop.innerHTML = shop.innerHTML.replace('発行日：', '請求日：')
+        shop.innerHTML = shop.innerHTML.replace('発行日：', '請求日：').replace('見積番号：', '請求番号：')
           + (info.invoiceNo ? '<div>登録番号：'+escapeHtml(info.invoiceNo)+'</div>' : '');
       }
       if(info.bank && noteSec){
@@ -12988,7 +13007,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
 
   // ── 自由入力見積 ─────────────────────────────
   let freeQuoteItems = []; // [{id, name, qty, unitPrice}]
-  let currentEditingFreeQuoteId = null;
+  let currentEditingFreeQuoteId = null; // （見積番号は currentFreeQuoteNo）
 
   function _fqUid(){ return 'fq_'+Math.random().toString(36).slice(2,10); }
 
@@ -13057,6 +13076,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     if(q){
       // 呼び出し
       currentEditingFreeQuoteId = q.id;
+      currentFreeQuoteNo = q.quoteNo || null;
       document.getElementById('fqCustomer').value = q.customer||'';
       document.getElementById('fqCar').value = q.car||'';
       document.getElementById('fqCarNo').value = q.carNo||'';
@@ -13068,6 +13088,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     } else {
       // 新規
       currentEditingFreeQuoteId = null;
+      currentFreeQuoteNo = null;
       document.getElementById('fqCustomer').value = '';
       document.getElementById('fqCar').value = '';
       document.getElementById('fqCarNo').value = '';
@@ -13129,15 +13150,19 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
     };
     if(currentEditingFreeQuoteId){
       const idx = savedQuotes.findIndex(x=>x.id===currentEditingFreeQuoteId);
+      // 見積番号は既存のものを引き継ぐ（未採番なら新しく採番）
+      snap.quoteNo = (idx!==-1 && savedQuotes[idx].quoteNo) || await _nextQuoteNo(snap.branchId);
       if(idx!==-1) savedQuotes[idx]=snap; else savedQuotes.push(snap);
     } else {
+      snap.quoteNo = await _nextQuoteNo(snap.branchId);
       savedQuotes.push(snap);
       currentEditingFreeQuoteId = snap.id;
     }
+    currentFreeQuoteNo = snap.quoteNo;
     await persistSavedQuotes();
     const msg = document.createElement('div');
     msg.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;padding:10px 20px;border-radius:8px;background:#4caf50;color:#fff;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.2);';
-    msg.textContent = '見積を保存しました';
+    msg.textContent = '見積を保存しました（見積番号 No.'+currentFreeQuoteNo+'）';
     document.body.appendChild(msg);
     setTimeout(()=>msg.remove(), 2500);
   });
@@ -13189,7 +13214,7 @@ body{margin:0;padding:0;font-family:'Hiragino Sans','BIZ UDGothic','Helvetica Ne
       +(_isKatsutaFree
         ? '<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle" style="font-size:9.5pt;line-height:1.8;color:#333;margin-top:8px;">拝啓 貴社ますますのご繁栄のことお慶び申し上げます。<br>このたびはお引き合いをいただき誠に有難うございます。<br>下記の通りお見積り申し上げますので、何卒ご用命賜り<br>ますようお願い申し上げます。　　　敬具</div></div>'
         : '<div class="qp-title-block"><div class="qp-title">御見積書</div><div class="qp-subtitle">お見積り内容についてご不明な点やご要望がございましたら、お気軽にご相談ください。<br>お客様に最適なプランをご提案いたします。ご検討のほど、よろしくお願いいたします。</div></div>')
-      +'<div class="qp-shop-block">'+(dateText?'<div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div>':'')+'<div class="qp-shop-name">'+(_isKatsutaFree?'株式会社　柴山タイヤ商会<br>ミスタータイヤマン<br>しばやま ひたちなか店':escapeHtml(getShopInfo().name))+'</div>'+(getShopInfo().address?'<div>'+escapeHtml(getShopInfo().address)+'</div>':'')+'<div>TEL：'+escapeHtml(getShopInfo().tel)+'</div>'+(getShopInfo().fax?'<div>FAX：'+escapeHtml(getShopInfo().fax)+'</div>':'')+'<div>担当者：'+escapeHtml(staff)+'</div></div>'
+      +'<div class="qp-shop-block">'+(currentFreeQuoteNo?'<div style="text-align:right;margin-bottom:2px;">見積番号：No.'+currentFreeQuoteNo+'</div>':'')+(dateText?'<div style="text-align:right;margin-bottom:4px;">発行日：'+escapeHtml(dateText)+'</div>':'')+'<div class="qp-shop-name">'+(_isKatsutaFree?'株式会社　柴山タイヤ商会<br>ミスタータイヤマン<br>しばやま ひたちなか店':escapeHtml(getShopInfo().name))+'</div>'+(getShopInfo().address?'<div>'+escapeHtml(getShopInfo().address)+'</div>':'')+'<div>TEL：'+escapeHtml(getShopInfo().tel)+'</div>'+(getShopInfo().fax?'<div>FAX：'+escapeHtml(getShopInfo().fax)+'</div>':'')+'<div>担当者：'+escapeHtml(staff)+'</div></div>'
       +'</div>'
       +'<div class="qp-customer-section">'
       +'<div class="qp-customer-left" style="display:flex;gap:24px;align-items:flex-end;">'
